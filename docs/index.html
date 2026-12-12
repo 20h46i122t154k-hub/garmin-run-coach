@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Garmin Run Lab AI — ガーミン専門ランニング分析＆AIコーチ</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/jpeg" href="./assets/coach-icon.jpg" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">
+          <img src="./assets/coach-icon.jpg" alt="Garmin Run Lab AI アイコン" class="brand-avatar" />
+        </div>
+        <div>
+          <div class="brand-title">Garmin Run Lab <span class="accent-pill">AI</span></div>
+          <div class="brand-sub">運動生理学 × ランニングダイナミクス専門コーチ</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="メインナビゲーション">
+        <button class="nav-tab active" data-tab="dashboard">ダッシュボード</button>
+        <button class="nav-tab" data-tab="workout">ワークアウト詳細</button>
+        <button class="nav-tab" data-tab="biomechanics">バイオメカニクス &amp; 負荷</button>
+        <button class="nav-tab" data-tab="coach">専門AIコーチ</button>
+        <button class="nav-tab" data-tab="sync">Garmin API連携 &amp; データ</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div id="modeBadge" class="status-pill demo" title="データソースを切り替え">
+          <span class="dot"></span>
+          <span id="modeBadgeText">デモデータ表示中</span>
+        </div>
+        <button id="btnOpenMobile" class="icon-btn mobile-cta-btn" title="Androidスマホで開く">スマホで開く</button>
+        <button id="btnOpenProfile" class="icon-btn" title="ランナープロフィール設定">プロフィール</button>
+        <button id="btnOpenAiSettings" class="icon-btn" title="AIエンジン設定">AI設定</button>
+      </div>
+    </header>
+
+    <main id="mainContent" class="main-content">
+      <div id="loadingBanner" class="loading-panel">データを解析中...</div>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-view active"></section>
+
+      <!-- TAB 2: WORKOUT DETAIL -->
+      <section id="tab-workout" class="tab-view"></section>
+
+      <!-- TAB 3: BIOMECHANICS & LOAD -->
+      <section id="tab-biomechanics" class="tab-view"></section>
+
+      <!-- TAB 4: AI COACH -->
+      <section id="tab-coach" class="tab-view"></section>
+
+      <!-- TAB 5: GARMIN SYNC & DATA -->
+      <section id="tab-sync" class="tab-view"></section>
+    </main>
+
+    <!-- Tooltip container for SVG charts -->
+    <div id="chartTooltip" class="chart-tooltip" hidden></div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Modal: Runner Profile -->
+    <div id="profileModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>ランナープロフィール &amp; 心拍ゾーン設定</h3>
+          <button class="modal-close" data-close="profileModal">&times;</button>
+        </div>
+        <form id="profileForm" class="modal-body form-grid">
+          <label>
+            <span>ランナー名</span>
+            <input type="text" name="name" required />
+          </label>
+          <label>
+            <span>年齢</span>
+            <input type="number" name="age" min="12" max="99" required />
+          </label>
+          <label>
+            <span>最大心拍数 (bpm)</span>
+            <input type="number" name="max_hr" min="120" max="230" required />
+          </label>
+          <label>
+            <span>安静時心拍数 (bpm)</span>
+            <input type="number" name="resting_hr" min="30" max="110" required />
+          </label>
+          <label>
+            <span>乳酸閾値心拍数 LTHR (bpm)</span>
+            <input type="number" name="lthr" min="100" max="220" required />
+          </label>
+          <label>
+            <span>目標レース</span>
+            <select name="goal_race">
+              <option value="full_marathon">フルマラソン (42.195km)</option>
+              <option value="half_marathon">ハーフマラソン (21.1km)</option>
+              <option value="10k">10kmレース</option>
+              <option value="5k">5kmレース</option>
+              <option value="fitness">体力向上・健康維持</option>
+            </select>
+          </label>
+          <label>
+            <span>目標タイム (例 3:30:00)</span>
+            <input type="text" name="goal_time" placeholder="3:30:00" required />
+          </label>
+          <label>
+            <span>週の練習日数</span>
+            <input type="number" name="weekly_days" min="1" max="7" required />
+          </label>
+          <div class="modal-footer full-span">
+            <button type="button" class="btn-secondary" data-close="profileModal">キャンセル</button>
+            <button type="submit" class="btn-primary">保存して再分析</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: AI Engine Settings -->
+    <div id="aiModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>専門AIコーチ エンジン設定</h3>
+          <button class="modal-close" data-close="aiModal">&times;</button>
+        </div>
+        <form id="aiForm" class="modal-body">
+          <div class="info-callout">
+            APIキーなしでも「内蔵スポーツ科学AI」が80/20理論・ACWR・Garminダイナミクスで即座に分析・対話します。GeminiまたはOpenAIのAPIキーを設定すると、より自由な対話コーチングが有効になります。
+          </div>
+          <label class="field-block">
+            <span>使用AIエンジン</span>
+            <select name="provider" id="aiProviderSelect">
+              <option value="builtin">内蔵専門スポーツ科学AI（APIキー不要・完全ローカル）</option>
+              <option value="gemini">Google Gemini API（ハイブリッド強化）</option>
+              <option value="openai">OpenAI API（ハイブリッド強化）</option>
+            </select>
+          </label>
+
+          <div id="geminiFields" class="provider-fields">
+            <label class="field-block">
+              <span>Gemini APIキー <small id="geminiKeyHint" class="muted"></small></span>
+              <input type="password" name="gemini_api_key" placeholder="変更する場合のみ入力（AIza...）" autocomplete="off" />
+            </label>
+            <label class="field-block">
+              <span>Gemini モデル</span>
+              <input type="text" name="gemini_model" value="gemini-2.5-flash" />
+            </label>
+          </div>
+
+          <div id="openaiFields" class="provider-fields">
+            <label class="field-block">
+              <span>OpenAI APIキー <small id="openaiKeyHint" class="muted"></small></span>
+              <input type="password" name="openai_api_key" placeholder="変更する場合のみ入力（sk-...）" autocomplete="off" />
+            </label>
+            <label class="field-block">
+              <span>OpenAI モデル</span>
+              <input type="text" name="openai_model" value="gpt-4o-mini" />
+            </label>
+          </div>
+
+          <div id="aiTestResult" class="test-result" hidden></div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnTestLlm" class="btn-secondary">接続テスト</button>
+            <button type="submit" class="btn-primary">設定を保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Open on Android / Mobile -->
+    <div id="mobileModal" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>Androidスマホから開く</h3>
+          <button class="modal-close" data-close="mobileModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="mobileModeStatus" class="info-callout">
+            下のQRコードをAndroidスマホのカメラで読み取るか、URLをChromeで開いてください（HTTPSトンネル有効時は4G/5G・別Wi-Fiからでもファイアウォール設定不要で開けます）。
+          </div>
+
+          <div id="mobileQrBox" class="qr-box">
+            <img id="mobileQrImg" src="./assets/icon-192.png" alt="スマホアクセス用QRコード" />
+          </div>
+
+          <div class="url-copy-row">
+            <input id="mobileUrlInput" type="text" readonly value="読み込み中..." />
+            <button type="button" id="btnCopyMobileUrl" class="btn-primary">URLコピー</button>
+          </div>
+
+          <div class="mobile-steps">
+            <div><strong>ホーム画面にアプリとして追加（Android Chrome）:</strong></div>
+            <ol>
+              <li>スマホのChromeで上のURLを開く</li>
+              <li>右上の「⋮」メニュー → <strong>「アプリをインストール」</strong>（または「ホーム画面に追加」）をタップ</li>
+              <li>可愛いコーチアイコンでアプリのように起動できます</li>
+            </ol>
+            <div class="muted" style="font-size:12px;">
+              ※ ローカルWi-Fi URL（<code>http://192.168...</code>）で繋がらない場合でも、HTTPSトンネルURL（<code>https://...trycloudflare.com</code>）ならそのまま開けます。
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-secondary" data-close="mobileModal">閉じる</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Garmin Run Lab AI — ランニング分析＆AIコーチ",
+  "short_name": "Run Lab AI",
+  "description": "ガーミンの心拍・ペース・ランニングダイナミクスを専門AIが分析・コーチング",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
